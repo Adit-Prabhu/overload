@@ -1,0 +1,670 @@
+<html lang="en-us"><script src="https://pygame-web.github.io/cdn/0.9.3/pythons.js" type=module id="site" data-python="python3.12" data-LINES=42 data-COLUMNS=132 data-os="vtx,snd,gui" async defer>#<!--
+
+# Overload's page for the browser build (docs/WEB_BUILD.md), built on pygbag 0.9.3's default
+# template. The Python block below is pygbag's loader with two hooks for the page:
+# overload_loaded() when the game is ready for its first click, overload_started() after it.
+
+import sys
+import asyncio
+import platform
+import json
+from pathlib import Path
+
+# do not rename
+async def custom_site():
+    import embed
+
+    platform.window.transfer.hidden = true
+    platform.window.canvas.style.visibility = "visible"
+
+    bundle = "web-src"
+    appdir = Path(f"/data/data/{bundle}")
+    appdir.mkdir()
+
+    # unpack the game from its compressed archive into the work dir
+    if platform.window.location.host.find('.itch.zone')>0:
+        import zipfile
+        async with platform.fopen("web-src.apk", "rb") as archive:
+            with zipfile.ZipFile(archive) as zip_ref:
+                zip_ref.extractall(appdir.as_posix())
+    else:
+        import tarfile
+        async with platform.fopen("web-src.tar.gz", "rb") as archive:
+            tar = tarfile.open(fileobj=archive, mode="r:gz")
+            tar.extractall(path=appdir.as_posix(), filter='tar')
+            tar.close()
+
+    platform.run_main(PyConfig, loaderhome= appdir / "assets", loadermain=None)
+
+    # wait for preloading: images and the wasm compilation of bundled modules
+    while embed.counter()<0:
+        await asyncio.sleep(.1)
+
+    main = appdir / "assets" / "main.py"
+
+    # browsers allow sound only after a click: the page shows its start button and waits
+    platform.window.overload_loaded()
+    if not platform.window.MM.UME:
+        __import__(__name__).__file__ = main
+        while not platform.window.MM.UME:
+            await asyncio.sleep(.1)
+
+    await TopLevel_async_handler.start_toplevel(platform.shell, console=window.python.config.debug)
+    __import__(__name__).__file__ = main
+    platform.window.overload_started()
+
+    def ui_callback(pkg):
+        platform.window.overload_status(f"Installing {pkg}")
+
+    await shell.source(main, callback=ui_callback)
+
+    platform.window.infobox.style.display = "none"
+    platform.window.config.gui_divider = 1
+    platform.window.window_resize()
+    platform.window.overload_fit()
+    print("overload.tmpl: done")
+
+    shell.interactive()
+
+asyncio.run( custom_site() )
+
+
+
+
+
+
+
+
+
+
+# BEGIN BLOCK
+#
+# do not alter that comment block it is separating python code from html code
+# =============================================================================
+# --></script><head><!--
+//=============================================================================
+//
+//
+//
+//
+//
+//
+//
+
+    {%- if cookiecutter.comment != "" -%}
+{{cookiecutter.comment}}
+    {% endif %}
+
+--><script type="application/javascript">
+// END BLOCK
+
+// read by pygbag as PyConfig.config
+config = {
+    xtermjs : "1" ,
+    _sdl2 : "canvas",
+    user_canvas : 0,
+    user_canvas_managed : 1,  // the page sizes the canvas (overload_fit)
+    gui_divider : 2,
+    ume_block : 1,
+    // 1: no "leave this page?" prompt. pygbag's prompt is a blocking confirm(), and while it
+    // is open the audio thread starves and stutters (Adit, Nov 24).
+    can_close : 1,
+    archive : "web-src",
+    gui_debug : 2,
+    cdn : "https://pygame-web.github.io/cdn/0.9.3/",
+    autorun : 0,
+    PYBUILD : "3.12",
+    fb_ar   :  1.77,
+    fb_width : "1280",
+    fb_height : "720"
+}
+
+function show_infobox() { /* pygbag's own prompt: the page has its own start button */ }
+
+</script>
+
+    <title>Overload: Surge versus the Regulator</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A top-down pixel-art shooter. Steal powers from the machines, fuse them into thirty new ones, and take down the Regulator's three chassis. Plays in your browser.">
+    <meta property="og:title" content="Overload: Surge versus the Regulator">
+    <meta property="og:description" content="Steal powers from the machines, fuse them, and take down the Regulator. Plays in your browser.">
+    <meta property="og:image" content="media/og.png">
+    <meta name="theme-color" content="#07090E">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="preload" href="media/Silkscreen-Regular.ttf" as="font" type="font/ttf" crossorigin>
+
+    <style>
+        @font-face { font-family: "Silkscreen"; src: url("media/Silkscreen-Regular.ttf") format("truetype"); font-display: swap; }
+        @font-face { font-family: "Silkscreen"; font-weight: 700; src: url("media/Silkscreen-Bold.ttf") format("truetype"); font-display: swap; }
+
+        /* The game's own palette (src/overload/art/palette.py). */
+        :root {
+            --void: #07090E;
+            --outline: #0E111A;
+            --floor-0: #1A2030;
+            --floor-1: #232B3D;
+            --wall-1: #2F3B53;
+            --wall-2: #43526F;
+            --wall-3: #647795;
+            --wall-4: #93A6C6;
+            --text: #C9D3E3;
+            --text-dim: #8A97AE;
+            --white: #E9EEF5;
+            --hazard: #B8912F;
+            --coil: #F2CB5C;
+            --coil-deep: #C79A2E;
+            --surge: #5CC0C9;
+            --surge-light: #B5F6FF;
+            --hostile: #FF8A47;
+            --core: #B58CF0;
+            --epic: #5FE3A1;
+            --pixel: "Silkscreen", ui-monospace, monospace;
+            --body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            --wrap: 1180px;
+        }
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            margin: 0;
+            background:
+                linear-gradient(transparent 31px, rgba(147,166,198,.045) 32px) 0 0 / 32px 32px,
+                linear-gradient(90deg, transparent 31px, rgba(147,166,198,.045) 32px) 0 0 / 32px 32px,
+                radial-gradient(ellipse 120% 900px at 50% -10%, #17203a 0%, var(--void) 70%) no-repeat;
+            background-color: var(--void);
+            color: var(--text);
+            font: 17px/1.65 var(--body);
+            -webkit-font-smoothing: antialiased;
+        }
+        a { color: var(--surge-light); }
+        img.px { image-rendering: pixelated; image-rendering: crisp-edges; }
+        .wrap { width: min(var(--wrap), calc(100% - 40px)); margin: 0 auto; }
+        .pixel { font-family: var(--pixel); letter-spacing: .06em; text-transform: uppercase; }
+
+        /* Top bar */
+        /* No backdrop blur or fixed background: the page repaints cheaply, and in the browser
+           the game's audio shares the page's main thread. */
+        .topbar { position: sticky; top: 0; z-index: 50; background: var(--void); border-bottom: 2px solid var(--outline); }
+        .topbar .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+        .brand { display: flex; align-items: baseline; gap: 14px; text-decoration: none; }
+        .brand b { font: 700 24px var(--pixel); color: var(--coil); letter-spacing: .08em; text-shadow: 0 2px 0 var(--coil-deep), 0 4px 0 var(--outline); }
+        .brand span { font: 12px var(--pixel); color: var(--text-dim); letter-spacing: .1em; }
+        nav { display: flex; gap: 22px; }
+        nav a { font: 13px var(--pixel); color: var(--text-dim); text-decoration: none; letter-spacing: .1em; text-transform: uppercase; }
+        nav a:hover, nav a:focus-visible { color: var(--surge-light); }
+
+        /* Hazard stripe, from the floor's warning tape */
+        .stripe { height: 6px; background: repeating-linear-gradient(-45deg, var(--hazard) 0 10px, #2A2416 10px 20px); opacity: .85; }
+
+        /* The cabinet: the game in a substation panel */
+        .hero { padding: 26px 0 8px; }
+        .hero .wrap { width: min(1640px, calc(100% - 40px)); }
+        #cabinet {
+            margin: 0 auto;
+            width: fit-content;
+            max-width: 100%;
+            background: linear-gradient(180deg, var(--wall-1), var(--floor-0));
+            border: 2px solid var(--outline);
+            box-shadow: inset 0 2px 0 var(--wall-2), inset 0 -2px 0 #0b0e16, 0 0 0 2px #000, 0 30px 80px rgba(0,0,0,.6), 0 0 120px rgba(92,192,201,.06);
+            padding: 0 12px 12px;
+            position: relative;
+        }
+        .cabinet-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 40px; width: 0; min-width: 100%; font: 12px var(--pixel); color: var(--text-dim); letter-spacing: .12em; }
+        .cabinet-bar > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+        .cabinet-bar .led { display: inline-block; width: 8px; height: 8px; background: #3a2f12; margin-right: 8px; box-shadow: 0 0 0 2px var(--outline); vertical-align: 1px; }
+        .cabinet-bar .led.on { background: var(--epic); box-shadow: 0 0 0 2px var(--outline), 0 0 10px var(--epic); }
+        .cabinet-bar .led.wait { background: var(--coil); animation: blink 1s steps(2) infinite; }
+        @keyframes blink { 50% { opacity: .25; } }
+        .rivet { position: absolute; width: 6px; height: 6px; background: var(--wall-3); box-shadow: inset -2px -2px 0 var(--wall-1); }
+        .rivet.tl { left: 4px; top: 4px; } .rivet.tr { right: 4px; top: 4px; }
+        .rivet.bl { left: 4px; bottom: 4px; } .rivet.br { right: 4px; bottom: 4px; }
+        .btn {
+            font: 12px var(--pixel); letter-spacing: .12em; text-transform: uppercase;
+            color: var(--white); background: var(--wall-1); border: 2px solid var(--outline);
+            box-shadow: inset 0 2px 0 var(--wall-3), inset 0 -2px 0 var(--floor-0);
+            padding: 6px 12px; cursor: pointer;
+        }
+        .btn:hover { background: var(--wall-2); }
+        .btn:focus-visible { outline: 2px solid var(--surge); outline-offset: 2px; }
+
+        /* The screen. Its size is a whole number of the game's 256 x 144 pixels (fit()). */
+        #screen { position: relative; background: #000; box-shadow: 0 0 0 2px var(--outline), 0 0 0 4px var(--wall-2); overflow: hidden; width: 1024px; height: 576px; max-width: 100%; }
+        #stage { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 1024px; height: 576px; }
+        #stage > canvas#canvas {
+            position: absolute !important; left: 0 !important; top: 0 !important; right: auto !important; bottom: auto !important;
+            width: 100% !important; height: 100% !important; margin: 0 !important;
+            image-rendering: pixelated; image-rendering: crisp-edges; outline: none; cursor: none;
+        }
+        #cabinet:fullscreen { padding: 0; border: 0; display: flex; align-items: center; justify-content: center; background: #000; box-shadow: none; }
+        #cabinet:fullscreen .cabinet-bar, #cabinet:fullscreen .rivet { display: none; }
+        #cabinet:fullscreen #screen { box-shadow: none; }
+
+        /* Before play: poster, loader, start button */
+        #gate { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: #000; }
+        #gate img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .45; filter: saturate(.9); }
+        #gate .panel { position: relative; display: grid; justify-items: center; gap: 16px; padding: 22px 28px; background: rgba(7,9,14,.82); border: 2px solid var(--outline); box-shadow: inset 0 0 0 2px var(--wall-1); }
+        #transfer { display: grid; justify-items: center; gap: 10px; }
+        #status { font: 13px var(--pixel); letter-spacing: .12em; color: var(--text-dim); text-transform: uppercase; min-height: 1em; }
+        #progress { -webkit-appearance: none; appearance: none; width: 252px; height: 18px; border: 2px solid var(--wall-3); background: var(--outline); padding: 2px; }
+        #progress::-webkit-progress-bar { background: var(--outline); }
+        #progress::-webkit-progress-value { background: repeating-linear-gradient(90deg, var(--white) 0 36px, transparent 36px 40px); }
+        #progress::-moz-progress-bar { background: repeating-linear-gradient(90deg, var(--white) 0 36px, transparent 36px 40px); }
+        #play {
+            display: none; font: 700 20px var(--pixel); letter-spacing: .14em; text-transform: uppercase;
+            color: #1b1606; background: var(--coil); border: 2px solid var(--outline); cursor: pointer;
+            padding: 14px 26px; box-shadow: inset 0 3px 0 #FFF3A6, inset 0 -4px 0 var(--coil-deep), 0 6px 0 var(--outline), 0 0 40px rgba(242,203,92,.35);
+        }
+        #play:hover { filter: brightness(1.08); }
+        #play:active { transform: translateY(3px); box-shadow: inset 0 3px 0 #FFF3A6, inset 0 -4px 0 var(--coil-deep), 0 3px 0 var(--outline); }
+        #play:focus-visible { outline: 3px solid var(--surge); outline-offset: 4px; }
+        #gate .note { font-size: 14px; color: var(--text-dim); margin: 0; text-align: center; }
+        #gate.ready #play { display: block; }
+        #gate.ready #transfer { display: none; }
+        #gate.gone { display: none; }
+        /* Nov 26: once the game has started, losing the keyboard shows why keys stop working
+           (arrows then scroll the page instead of moving the Surge). */
+        #refocus { position: absolute; inset: 0; z-index: 15; display: grid; place-items: center; background: rgba(7,9,14,.55); cursor: pointer; border: 0; padding: 0; width: 100%; color: var(--text); font: 14px var(--pixel); letter-spacing: .12em; }
+        #refocus[hidden] { display: none; }
+        #refocus span { padding: 10px 16px; background: rgba(7,9,14,.88); border: 2px solid var(--outline); box-shadow: inset 0 0 0 2px var(--wall-1); }
+
+        .under { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 26px; margin: 18px auto 0; font-size: 15px; color: var(--text-dim); }
+        .under kbd { font: 12px var(--pixel); }
+
+        /* Sections */
+        section.block { padding: 72px 0 8px; }
+        h2 { font: 700 26px var(--pixel); letter-spacing: .08em; text-transform: uppercase; color: var(--white); margin: 0 0 8px; }
+        h2 small { display: block; font: 13px var(--pixel); color: var(--hazard); letter-spacing: .16em; margin-bottom: 10px; }
+        .lede { font-size: 20px; max-width: 760px; color: var(--text); margin: 6px 0 30px; }
+        .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+        .card { background: linear-gradient(180deg, var(--floor-1), var(--floor-0)); border: 2px solid var(--outline); box-shadow: inset 0 2px 0 var(--wall-1); padding: 0 0 18px; }
+        .card img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-bottom: 2px solid var(--outline); }
+        .card h3 { font: 700 15px var(--pixel); letter-spacing: .1em; text-transform: uppercase; margin: 16px 18px 6px; }
+        .card p { margin: 0 18px; font-size: 16px; color: var(--text-dim); }
+        .card.c1 h3 { color: var(--coil); } .card.c2 h3 { color: var(--surge-light); } .card.c3 h3 { color: var(--hostile); }
+        .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 18px 0; }
+        .chip { font: 11px var(--pixel); letter-spacing: .1em; padding: 3px 7px; border: 2px solid var(--outline); background: var(--void); }
+
+        .gallery { display: grid; grid-template-columns: 2fr 1fr; grid-auto-rows: auto; gap: 14px; }
+        /* Captions sit in their own band under each shot (Nov 26): laid over the image they
+           covered the in-game hint drawn along its bottom edge. */
+        .gallery figure { margin: 0; display: flex; flex-direction: column; border: 2px solid var(--outline); box-shadow: 0 0 0 2px var(--wall-1); background: var(--outline); min-width: 0; }
+        .gallery figure.big { grid-row: span 2; }
+        .gallery img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+        .gallery figure.big img { flex: 1; min-height: 0; object-fit: contain; }
+        .gallery figcaption { font: 11px var(--pixel); letter-spacing: .12em; text-transform: uppercase; color: var(--white); padding: 6px 9px; }
+
+        .controls { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 40px; max-width: 900px; }
+        .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 2px dashed var(--floor-1); }
+        .row span { color: var(--text); }
+        .keys { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+        kbd {
+            font: 12px var(--pixel); letter-spacing: .06em; color: var(--white); text-transform: uppercase;
+            background: var(--wall-1); border: 2px solid var(--outline); box-shadow: inset 0 -3px 0 var(--floor-0), inset 0 2px 0 var(--wall-3);
+            padding: 4px 8px 6px; min-width: 30px; text-align: center; display: inline-block;
+        }
+        .tip { margin-top: 22px; max-width: 900px; padding: 14px 18px; border-left: 4px solid var(--surge); background: rgba(92,192,201,.07); color: var(--text); font-size: 16px; }
+
+        .about { display: grid; grid-template-columns: 1.3fr 1fr; gap: 40px; }
+        .about dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; font-size: 15px; }
+        .about dt { font: 12px var(--pixel); letter-spacing: .1em; color: var(--hazard); text-transform: uppercase; padding-top: 3px; }
+        .about dd { margin: 0; color: var(--text-dim); }
+        footer { margin-top: 80px; padding: 26px 0 40px; border-top: 2px solid var(--outline); font: 12px var(--pixel); letter-spacing: .1em; color: var(--text-dim); text-transform: uppercase; }
+        footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+
+        .touch-note { display: none; margin: 14px auto 0; max-width: 520px; text-align: center; font-size: 15px; color: var(--coil); }
+        @media (hover: none) and (pointer: coarse) { .touch-note { display: block; } }
+        @media (max-width: 640px) {
+            .brand span, .feed-where { display: none; }
+            #gate .panel { padding: 12px 14px; gap: 8px; }
+            #play { font-size: 14px; padding: 9px 14px; }
+            #gate .note { display: none; }
+            #progress { width: 160px; }
+            .cabinet-bar .btn { padding: 4px 8px; font-size: 10px; }
+        }
+        @media (max-width: 860px) {
+            nav { display: none; }
+            .features, .about, .controls { grid-template-columns: 1fr; }
+            .gallery { grid-template-columns: 1fr; }
+            .gallery figure.big { grid-row: auto; }
+            #cabinet { padding: 0 6px 6px; }
+        }
+        @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .cabinet-bar .led.wait { animation: none; } }
+
+        /* pygbag's developer widgets stay in the page but out of sight */
+        #pygbag-internals, #infobox, #canvas3d { display: none !important; }
+        #pygbag-internals.debug { display: block !important; }
+    </style>
+
+    <script src="https://pygame-web.github.io/cdn/0.9.3//browserfs.min.js"></script>
+</head>
+
+<body>
+    <header class="topbar">
+        <div class="wrap">
+            <a class="brand" href="#play-area"><b>OVERLOAD</b><span>SURGE VS THE REGULATOR</span></a>
+            <nav aria-label="Sections">
+                <a href="#play-area">Play</a>
+                <a href="#features">Features</a>
+                <a href="#gallery">Screens</a>
+                <a href="#controls">Controls</a>
+                <a href="#about">About</a>
+            </nav>
+        </div>
+    </header>
+    <div class="stripe" aria-hidden="true"></div>
+
+    <main>
+        <section class="hero" id="play-area" aria-label="Play Overload">
+            <div class="wrap">
+                <div id="cabinet">
+                    <i class="rivet tl"></i><i class="rivet tr"></i><i class="rivet bl"></i><i class="rivet br"></i>
+                    <div class="cabinet-bar">
+                        <span><i class="led wait" id="led"></i><span class="feed-where">SUBSTATION 07 · </span><span id="feed">POWERING UP</span></span>
+                        <button class="btn" id="full" type="button" title="Fullscreen">Fullscreen</button>
+                    </div>
+                    <div id="screen">
+                        <div id="stage">
+                            <canvas class="emscripten" id="canvas" width="1px" height="1px" oncontextmenu="event.preventDefault()" tabindex=0 aria-label="Overload game screen"></canvas>
+                        </div>
+                        <button id="refocus" type="button" tabindex="-1" hidden><span>Click the game to play</span></button>
+                        <div id="gate">
+                            <img class="px" src="media/title.png" alt="">
+                            <div class="panel">
+                                <div id="transfer">
+                                    <div id="status" aria-live="polite">Downloading</div>
+                                    <progress value="0" max="100" id="progress"></progress>
+                                </div>
+                                <button id="play" type="button">Power up</button>
+                                <p class="note">Keyboard and mouse. Sound on. On Safari, use Chrome, Edge or Firefox.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="under">
+                    <span><kbd>WASD</kbd> <kbd>Arrows</kbd> move</span>
+                    <span><kbd>Mouse</kbd> aim and fire</span>
+                    <span><kbd>Space</kbd> dodge</span>
+                    <span><kbd>Q</kbd> <kbd>E</kbd> powers</span>
+                    <span><kbd>F</kbd> fuse</span>
+                    <span><kbd>Tab</kbd> menu</span>
+                </div>
+                <p class="touch-note">Overload needs a keyboard and a mouse. Open this page on a computer to play.</p>
+            </div>
+        </section>
+
+        <section class="block" id="features">
+            <div class="wrap">
+                <h2><small>// The pitch</small>Steal the machines' power</h2>
+                <p class="lede">You are the Surge, a maintenance tech loose in a substation that has turned on you. Every robot you take down drops the power it fought with. Take them, fuse them, and fight your way through three sectors to the Regulator.</p>
+                <div class="features">
+                    <article class="card c1">
+                        <img class="px" src="media/robots.png" alt="The Surge fighting Arc Drones in the Switchyard">
+                        <h3>Steal five powers</h3>
+                        <p>Arc Drones carry Spark, Relay Bots Blink, Breakers Burst, Sentries Bulwark, Sweepers Magnet. Put any two on Q and E.</p>
+                        <div class="chips"><span class="chip" style="color:#FFF3A6">Spark</span><span class="chip" style="color:#B5F6FF">Blink</span><span class="chip" style="color:#FFB3E1">Burst</span><span class="chip" style="color:#D6F7B8">Bulwark</span><span class="chip" style="color:#A3ACFF">Magnet</span></div>
+                    </article>
+                    <article class="card c2">
+                        <img class="px" src="media/loadout.png" alt="The loadout screen with Storm Aura and Bolt Lance equipped">
+                        <h3>Fuse thirty more</h3>
+                        <p>In the Fuse Box before each boss, roll any two powers into something new: a rare, an epic or a legendary, ten pairs, thirty powers in all.</p>
+                        <div class="chips"><span class="chip" style="color:#A7B6CC">Rare</span><span class="chip" style="color:#5FE3A1">Epic</span><span class="chip" style="color:#F5DFA0">Legendary</span></div>
+                    </article>
+                    <article class="card c3">
+                        <img class="px" src="media/boss.png" alt="The Transformer chassis shifting into its third phase">
+                        <h3>Break the Regulator</h3>
+                        <p>Each sector ends in a chassis of its own, the Linesman, the Transformer and the Grid Core, each with three phases. Read the tell, dodge through, punish the vent.</p>
+                        <div class="chips"><span class="chip" style="color:#FF8A47">3 sectors</span><span class="chip" style="color:#FF8A47">3 chassis</span><span class="chip" style="color:#FF8A47">9 phases</span></div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="block" id="gallery">
+            <div class="wrap">
+                <h2><small>// From the floor</small>Screens</h2>
+                <div class="gallery">
+                    <figure class="big"><img class="px" src="media/grid-core.png" alt="A fight in the Grid Core with a Breaker and a Sweeper"><figcaption>Sector 3 · Grid Core</figcaption></figure>
+                    <figure><img class="px" src="media/entrance.png" alt="A chassis entering its chamber"><figcaption>A chassis boots</figcaption></figure>
+                    <figure><img class="px" src="media/cooling.png" alt="The Cooling Plant floor"><figcaption>Sector 2 · Cooling Plant</figcaption></figure>
+                </div>
+            </div>
+        </section>
+
+        <section class="block" id="controls">
+            <div class="wrap">
+                <h2><small>// Field manual</small>Controls</h2>
+                <div class="controls">
+                    <div class="row"><span>Move</span><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>Arrows</kbd></span></div>
+                    <div class="row"><span>Aim</span><span class="keys"><kbd>Mouse</kbd></span></div>
+                    <div class="row"><span>Fire (hold)</span><span class="keys"><kbd>Left click</kbd></span></div>
+                    <div class="row"><span>Dodge through shots</span><span class="keys"><kbd>Space</kbd></span></div>
+                    <div class="row"><span>Use your powers</span><span class="keys"><kbd>Q</kbd><kbd>E</kbd></span></div>
+                    <div class="row"><span>Fuse at a Fuse Box's cabinet</span><span class="keys"><kbd>F</kbd></span></div>
+                    <div class="row"><span>Menu: loadout, guide, settings</span><span class="keys"><kbd>Tab</kbd></span></div>
+                    <div class="row"><span>Retry after going down</span><span class="keys"><kbd>R</kbd></span></div>
+                    <div class="row"><span>Title: difficulty, then start</span><span class="keys"><kbd>A</kbd><kbd>D</kbd><kbd>Arrows</kbd><kbd>Enter</kbd></span></div>
+                    <div class="row"><span>Title: pick an item</span><span class="keys"><kbd>W</kbd><kbd>S</kbd><kbd>Arrows</kbd></span></div>
+                </div>
+                <p class="tip">Click the game once so it has your keyboard. In fullscreen on Chrome or Edge, Esc goes to the game and holding Esc leaves fullscreen. On Safari the keys may not reach the game, so play in Chrome, Edge or Firefox. Firefox always leaves fullscreen on Esc, so use Tab for the menu there. Every key except Esc can be rebound in Controls.</p>
+            </div>
+        </section>
+
+        <section class="block" id="about">
+            <div class="wrap about">
+                <div>
+                    <h2><small>// Credits</small>About</h2>
+                    <p>Overload is a top-down roguelike shooter made by Adit Prabhu as the final project for COMS E6998, AI in Practice: Game Design and Development, at Columbia University in fall 2026. All the pixel art and all ninety sounds and music cues are original, drawn and composed in code. The game runs here as Python compiled to WebAssembly, the same code as the desktop version.</p>
+                </div>
+                <dl>
+                    <dt>Code</dt><dd>MIT</dd>
+                    <dt>Art, audio</dt><dd>CC BY 4.0, "Overload by Adit Prabhu, CC BY 4.0"</dd>
+                    <dt>Font</dt><dd>Silkscreen, by the Silkscreen Project Authors, SIL Open Font License 1.1</dd>
+                    <dt>Built with</dt><dd>pygame-ce (LGPL 2.1) and pygbag</dd>
+                </dl>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="wrap"><span>Overload · Surge versus the Regulator</span><span>Made at Columbia · Fall 2026</span></div>
+    </footer>
+
+    <!-- pygbag's loader expects these elements -->
+    <div id="pygbag-internals">
+        <div id="infobox"></div>
+        <div id="html"></div>
+        <canvas class="emscripten" id="canvas3d" width="1280px" height="720px" oncontextmenu="event.preventDefault()" tabindex=1 hidden></canvas>
+        <div id="crt">
+            <div id="system" hidden>
+                <button id="aiostop" disabled>stop</button>
+                <button id="aiopaused_true" disabled>pause</button>
+                <button id="aiopaused_false" disabled>run</button>
+                <button id="pygame_mixer_music_pause" disabled>music</button>
+                <div id="load_min">min</div><div id="load_avg">avg</div><div id="load_max">max</div>
+                <button id="load_rst" disabled>reset</button>
+                <div id="level"></div><div id="stateBattery"></div>
+            </div>
+            <div id="box" hidden=true>
+                <div id="info"></div>
+                <iframe id="iframe" name="iframe" width="470px" height="90%" sandbox="allow-same-origin allow-top-navigation allow-scripts allow-pointer-lock" src="https://pygame-web.github.io/cdn/0.9.3/empty.html"></iframe>
+            </div>
+        </div>
+        <div id="dlg" hidden><input type="file" id="dlg_multifile" multiple accept="image/*"><label for="dlg_multifile">Select files</label></div>
+        <div id="pyconsole"><div id="terminal" tabIndex=1 align="left"></div></div>
+    </div>
+
+    <script type="application/javascript">
+    const VIEW_W = 256, VIEW_H = 144;  // the game's pixels (src/overload/game/view.py)
+    const cabinet = document.getElementById("cabinet");
+    const screenBox = document.getElementById("screen");
+    const stage = document.getElementById("stage");
+    const gate = document.getElementById("gate");
+    const playButton = document.getElementById("play");
+    let started = false;
+
+    // Scale the game by a whole number of device pixels, so every game pixel is the same
+    // size and nothing is stretched. Smaller than 1x (a phone) scales down smoothly.
+    function overload_fit() {
+        const dpr = window.devicePixelRatio || 1;
+        const full = document.fullscreenElement === cabinet;
+        let width, height;
+        if (full) {
+            width = window.innerWidth;
+            height = window.innerHeight;
+        } else {
+            const pad = cabinet.offsetWidth - cabinet.clientWidth + 28;
+            width = cabinet.parentElement.clientWidth - pad;
+            height = window.innerHeight - 60 - 6 - 40 - 140;
+        }
+        const exact = Math.min(width * dpr / VIEW_W, height * dpr / VIEW_H);
+        const scale = exact >= 1 ? Math.floor(exact) : exact;
+        const w = VIEW_W * scale / dpr, h = VIEW_H * scale / dpr;
+        stage.style.width = w + "px";
+        stage.style.height = h + "px";
+        screenBox.style.width = (full ? window.innerWidth : w) + "px";
+        screenBox.style.height = (full ? window.innerHeight : h) + "px";
+        snap();
+    }
+    window.overload_fit = overload_fit;
+
+    // Start the game on a whole device pixel too. At 125% or 150% screen scaling a centred
+    // canvas can land between device pixels, and some columns then come out wider.
+    function snap() {
+        const dpr = window.devicePixelRatio || 1;
+        stage.style.transform = "translate(-50%, -50%)";
+        const box = stage.getBoundingClientRect();
+        const dx = Math.round(box.left * dpr) / dpr - box.left;
+        const dy = Math.round(box.top * dpr) / dpr - box.top;
+        stage.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+    }
+    let snapQueued = false;
+    window.addEventListener("scroll", () => {
+        if (snapQueued) return;
+        snapQueued = true;
+        requestAnimationFrame(() => { snapQueued = false; snap(); });
+    }, { passive: true });
+
+    // pygbag's loader scrolls the page down 1080 px once, to hide a phone's address bar. This
+    // page is long, so undo that one jump (and nothing else) in the first seconds.
+    let jumpUndone = false;
+    window.addEventListener("scroll", () => {
+        if (jumpUndone || location.hash || performance.now() > 8000) return;
+        if (Math.abs(window.scrollY - 1080) < 2 || window.scrollY === document.documentElement.scrollHeight - window.innerHeight) {
+            jumpUndone = true;
+            window.scrollTo(0, 0);
+        }
+    });
+    window.addEventListener("resize", overload_fit);
+    document.addEventListener("fullscreenchange", () => {
+        overload_fit();
+        canvas.focus();
+        if (!document.fullscreenElement && navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock();
+    });
+    // Fullscreen with Esc kept for the game (Adit, Nov 26: Esc in the menu left fullscreen
+    // instead of going back). Where the browser offers the Keyboard Lock API (Chrome, Edge),
+    // Esc then reaches the game, and holding Esc leaves fullscreen, as the browser says on
+    // entry. Firefox and Safari have no such API, so there Esc still leaves fullscreen and Tab
+    // is the menu. The lock only works in a top-level page, not inside an embedding frame.
+    async function enter_fullscreen() {
+        try { await cabinet.requestFullscreen(); } catch (e) { return; }
+        if (navigator.keyboard && navigator.keyboard.lock) {
+            try { await navigator.keyboard.lock(["Escape"]); } catch (e) {}
+            // Fullscreen may have ended while the lock was pending (QA of PR 30).
+            if (!document.fullscreenElement && navigator.keyboard.unlock) navigator.keyboard.unlock();
+        }
+    }
+
+    function overload_status(text) { document.getElementById("status").textContent = text; }
+    window.overload_status = overload_status;
+
+    function overload_loaded() {
+        gate.classList.add("ready");
+        document.getElementById("feed").textContent = "READY";
+        playButton.focus({ preventScroll: true });
+    }
+    window.overload_loaded = overload_loaded;
+
+    function overload_started() {
+        started = true;
+        gate.classList.add("gone");
+        document.getElementById("led").className = "led on";
+        document.getElementById("feed").textContent = "LIVE";
+        overload_fit();
+        canvas.focus({ preventScroll: true });
+    }
+    window.overload_started = overload_started;
+
+    // A hidden tab stops the game's frames, but the page's audio node keeps running and would
+    // replay a stale buffer as a loud buzz. Silence it while hidden, and for good on leaving.
+    function audioContext() { return window.Module && Module.SDL2 && Module.SDL2.audioContext; }
+    document.addEventListener("visibilitychange", () => {
+        const context = audioContext();
+        if (!context) return;
+        if (document.hidden) context.suspend().catch(() => {});
+        else context.resume().catch(() => {});
+    });
+    window.addEventListener("beforeunload", () => {
+        const context = audioContext();
+        if (context) context.suspend().catch(() => {});
+        // If the page stays after all (a cancelled navigation), bring the sound back.
+        setTimeout(() => { if (!document.hidden && context) context.resume().catch(() => {}); }, 1000);
+    });
+    window.addEventListener("pagehide", () => {
+        const context = audioContext();
+        if (context) context.suspend().catch(() => {});
+    });
+    window.addEventListener("pageshow", (event) => {
+        const context = audioContext();
+        if (event.persisted && context && !document.hidden) context.resume().catch(() => {});
+    });
+
+    // The game's FULLSCREEN setting (src/overload/game/frames.py set_fullscreen).
+    window.overload_fullscreen = (on) => {
+        if (on && !document.fullscreenElement) enter_fullscreen();
+        if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    };
+
+    playButton.addEventListener("click", () => canvas.focus({ preventScroll: true }));
+    // Keys go to the canvas only. When it loses focus mid-game (a click elsewhere on the
+    // page), say so on the screen, or arrows silently scroll the page instead of moving.
+    const refocus = document.getElementById("refocus");
+    canvas.addEventListener("blur", () => { if (started && !document.hidden) refocus.hidden = false; });
+    canvas.addEventListener("focus", () => { refocus.hidden = true; });
+    refocus.addEventListener("click", () => canvas.focus({ preventScroll: true }));
+    // A mouse click on Fullscreen never takes the keyboard from the game, so the overlay
+    // does not flash while the browser animates into fullscreen (Enter and Space still work).
+    document.getElementById("full").addEventListener("mousedown", (event) => event.preventDefault());
+    stage.addEventListener("mousedown", () => canvas.focus({ preventScroll: true }));
+    document.getElementById("full").addEventListener("click", () => {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else enter_fullscreen();
+    });
+
+    // While the game has the keyboard, its keys must not scroll the page or move focus.
+    const GAME_KEYS = new Set(["Tab", " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End"]);
+    window.addEventListener("keydown", (event) => {
+        if (started && document.activeElement === canvas && GAME_KEYS.has(event.key)) event.preventDefault();
+    }, { capture: true });
+
+    async function custom_onload(debug_hidden) {
+        // pygbag calls this before Python loads. #debug in the address shows its console.
+        document.getElementById("pygbag-internals").classList.toggle("debug", !debug_hidden);
+        pyconsole.hidden = debug_hidden;
+        system.hidden = debug_hidden;
+        info.hidden = debug_hidden;
+        box.hidden = debug_hidden;
+        overload_fit();
+    }
+    function custom_prerun() {}
+    function custom_postrun() {}
+    function debug() {
+        python.config.debug = true;
+        custom_onload(false);
+        Module.PyRun_SimpleString("shell.uptime()");
+        window_resize();
+    }
+    globalThis.__canvas_resized = () => {};
+    overload_fit();
+    </script>
+</body>
+</html>
