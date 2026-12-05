@@ -375,7 +375,7 @@ function show_infobox() { /* pygbag's own prompt: the page has its own start but
                                     <progress value="0" max="100" id="progress"></progress>
                                 </div>
                                 <button id="play" type="button">Power up</button>
-                                <p class="note">Keyboard and mouse. Sound on. On Safari, use Chrome, Edge or Firefox.</p>
+                                <p class="note">Keyboard and mouse. Sound on.</p>
                             </div>
                         </div>
                     </div>
@@ -445,7 +445,7 @@ function show_infobox() { /* pygbag's own prompt: the page has its own start but
                     <div class="row"><span>Title: difficulty, then start</span><span class="keys"><kbd>A</kbd><kbd>D</kbd><kbd>Arrows</kbd><kbd>Enter</kbd></span></div>
                     <div class="row"><span>Title: pick an item</span><span class="keys"><kbd>W</kbd><kbd>S</kbd><kbd>Arrows</kbd></span></div>
                 </div>
-                <p class="tip">Click the game once so it has your keyboard. In fullscreen on Chrome or Edge, Esc goes to the game and holding Esc leaves fullscreen. On Safari the keys may not reach the game, so play in Chrome, Edge or Firefox. Firefox always leaves fullscreen on Esc, so use Tab for the menu there. Every key except Esc can be rebound in Controls.</p>
+                <p class="tip">Click the game once so it has your keyboard. In fullscreen on Chrome or Edge, and on Safari 26.4 or later where it supports it, Esc goes to the game and holding Esc leaves fullscreen. If your browser takes Esc, Tab opens the menu and Backspace goes back. If the keys do not move the Surge on Safari, play in Chrome, Edge or Firefox. Every key except Esc can be rebound in Controls.</p>
             </div>
         </section>
 
@@ -560,13 +560,9 @@ function show_infobox() { /* pygbag's own prompt: the page has its own start but
         canvas.focus();
         if (!document.fullscreenElement && navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock();
     });
-    // Fullscreen with Esc kept for the game (Adit, Nov 26: Esc in the menu left fullscreen
-    // instead of going back). Where the browser offers the Keyboard Lock API (Chrome, Edge),
-    // Esc then reaches the game, and holding Esc leaves fullscreen, as the browser says on
-    // entry. Firefox and Safari have no such API, so there Esc still leaves fullscreen and Tab
-    // is the menu. The lock only works in a top-level page, not inside an embedding frame.
+    // Safari 26.4+ takes the lock option on entry. Chromium also supports a separate Esc lock.
     async function enter_fullscreen() {
-        try { await cabinet.requestFullscreen(); } catch (e) { return; }
+        try { await cabinet.requestFullscreen({ keyboardLock: "browser" }); } catch (e) { return; }
         if (navigator.keyboard && navigator.keyboard.lock) {
             try { await navigator.keyboard.lock(["Escape"]); } catch (e) {}
             // Fullscreen may have ended while the lock was pending (QA of PR 30).
@@ -640,10 +636,24 @@ function show_infobox() { /* pygbag's own prompt: the page has its own start but
         else enter_fullscreen();
     });
 
+    // macOS WebKit marks physical arrows as keypad keys. SDL uses location to choose
+    // the pygame key. Normalize keydown and keyup before SDL sees them, by code, so real
+    // Numpad keys (code Numpad8 even when key is ArrowUp) stay on the keypad.
+    function normalizeArrowLocation(event) {
+        if (event.location === KeyboardEvent.DOM_KEY_LOCATION_NUMPAD && event.code.startsWith("Arrow")) {
+            Object.defineProperty(event, "location", { value: KeyboardEvent.DOM_KEY_LOCATION_STANDARD });
+        }
+    }
+    canvas.addEventListener("keydown", normalizeArrowLocation, true);
+    canvas.addEventListener("keyup", normalizeArrowLocation, true);
+
     // While the game has the keyboard, its keys must not scroll the page or move focus.
     const GAME_KEYS = new Set(["Tab", " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End"]);
     window.addEventListener("keydown", (event) => {
-        if (started && document.activeElement === canvas && GAME_KEYS.has(event.key)) event.preventDefault();
+        if (!started || document.activeElement !== canvas) return;
+        if (GAME_KEYS.has(event.key) || (event.key === "Escape" && document.fullscreenElement === cabinet)) {
+            event.preventDefault();
+        }
     }, { capture: true });
 
     async function custom_onload(debug_hidden) {
