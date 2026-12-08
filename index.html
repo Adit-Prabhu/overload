@@ -235,9 +235,13 @@ function show_infobox() { /* pygbag's own prompt: the page has its own start but
             width: 100% !important; height: 100% !important; margin: 0 !important;
             image-rendering: pixelated; image-rendering: crisp-edges; outline: none; cursor: none;
         }
-        #cabinet:fullscreen { padding: 0; border: 0; display: flex; align-items: center; justify-content: center; background: #000; box-shadow: none; }
+        html.game-expanded { overflow: hidden; }
+        .game-expanded #cabinet { position: fixed; inset: 0; width: auto; z-index: 100; }
+        .game-expanded #cabinet .cabinet-bar { position: absolute; z-index: 25; top: 6px; right: 6px; width: auto; min-width: 0; height: auto; }
+        .game-expanded .cabinet-bar > span, .game-expanded .rivet { display: none; }
+        .game-expanded #cabinet, #cabinet:fullscreen { padding: 0; border: 0; display: flex; align-items: center; justify-content: center; background: #000; box-shadow: none; }
         #cabinet:fullscreen .cabinet-bar, #cabinet:fullscreen .rivet { display: none; }
-        #cabinet:fullscreen #screen { box-shadow: none; }
+        .game-expanded #screen, #cabinet:fullscreen #screen { box-shadow: none; }
 
         /* Before play: poster, loader, start button */
         #gate { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: #000; }
@@ -360,7 +364,7 @@ function show_infobox() { /* pygbag's own prompt: the page has its own start but
                     <i class="rivet tl"></i><i class="rivet tr"></i><i class="rivet bl"></i><i class="rivet br"></i>
                     <div class="cabinet-bar">
                         <span><i class="led wait" id="led"></i><span class="feed-where">SUBSTATION 07 · </span><span id="feed">POWERING UP</span></span>
-                        <button class="btn" id="full" type="button" title="Fullscreen">Fullscreen</button>
+                        <button class="btn" id="full" type="button">Fullscreen</button>
                     </div>
                     <div id="screen">
                         <div id="stage">
@@ -445,7 +449,7 @@ function show_infobox() { /* pygbag's own prompt: the page has its own start but
                     <div class="row"><span>Title: difficulty, then start</span><span class="keys"><kbd>A</kbd><kbd>D</kbd><kbd>Arrows</kbd><kbd>Enter</kbd></span></div>
                     <div class="row"><span>Title: pick an item</span><span class="keys"><kbd>W</kbd><kbd>S</kbd><kbd>Arrows</kbd></span></div>
                 </div>
-                <p class="tip">Click the game once so it has your keyboard. In fullscreen on Chrome or Edge, and on Safari 26.4 or later where it supports it, Esc goes to the game and holding Esc leaves fullscreen. If your browser takes Esc, Tab opens the menu and Backspace goes back. If the keys do not move the Surge on Safari, play in Chrome, Edge or Firefox. Every key except Esc can be rebound in Controls.</p>
+                <p class="tip">Click the game once so it has your keyboard. In fullscreen on Chrome or Edge, Esc goes to the game and holding Esc leaves fullscreen. On Safari, Fullscreen fills the browser window. Esc goes back in menus. Click Exit fullscreen to return to the page. In Firefox, use Backspace to go back while staying in fullscreen. Every key except Esc can be rebound in Controls.</p>
             </div>
         </section>
 
@@ -499,6 +503,7 @@ function show_infobox() { /* pygbag's own prompt: the page has its own start but
     const screenBox = document.getElementById("screen");
     const stage = document.getElementById("stage");
     const gate = document.getElementById("gate");
+    const fullButton = document.getElementById("full");
     const playButton = document.getElementById("play");
     let started = false;
 
@@ -506,7 +511,7 @@ function show_infobox() { /* pygbag's own prompt: the page has its own start but
     // size and nothing is stretched. Smaller than 1x (a phone) scales down smoothly.
     function overload_fit() {
         const dpr = window.devicePixelRatio || 1;
-        const full = document.fullscreenElement === cabinet;
+        const full = document.fullscreenElement === cabinet || document.documentElement.classList.contains("game-expanded");
         let width, height;
         if (full) {
             width = window.innerWidth;
@@ -560,7 +565,6 @@ function show_infobox() { /* pygbag's own prompt: the page has its own start but
         canvas.focus();
         if (!document.fullscreenElement && navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock();
     });
-    // Safari 26.4+ takes the lock option on entry. Chromium also supports a separate Esc lock.
     async function enter_fullscreen() {
         try { await cabinet.requestFullscreen({ keyboardLock: "browser" }); } catch (e) { return; }
         if (navigator.keyboard && navigator.keyboard.lock) {
@@ -616,6 +620,14 @@ function show_infobox() { /* pygbag's own prompt: the page has its own start but
 
     // The game's FULLSCREEN setting (src/overload/game/frames.py set_fullscreen).
     window.overload_fullscreen = (on) => {
+        // Safari reserves Esc in native fullscreen. Fill the viewport so SDL keeps the key.
+        if (navigator.vendor === "Apple Computer, Inc.") {
+            document.documentElement.classList.toggle("game-expanded", on);
+            fullButton.textContent = on ? "Exit fullscreen" : "Fullscreen";
+            overload_fit();
+            if (started) canvas.focus({ preventScroll: true });
+            return;
+        }
         if (on && !document.fullscreenElement) enter_fullscreen();
         if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
     };
@@ -629,11 +641,10 @@ function show_infobox() { /* pygbag's own prompt: the page has its own start but
     refocus.addEventListener("click", () => canvas.focus({ preventScroll: true }));
     // A mouse click on Fullscreen never takes the keyboard from the game, so the overlay
     // does not flash while the browser animates into fullscreen (Enter and Space still work).
-    document.getElementById("full").addEventListener("mousedown", (event) => event.preventDefault());
+    fullButton.addEventListener("mousedown", (event) => event.preventDefault());
     stage.addEventListener("mousedown", () => canvas.focus({ preventScroll: true }));
-    document.getElementById("full").addEventListener("click", () => {
-        if (document.fullscreenElement) document.exitFullscreen();
-        else enter_fullscreen();
+    fullButton.addEventListener("click", () => {
+        window.overload_fullscreen(!document.fullscreenElement && !document.documentElement.classList.contains("game-expanded"));
     });
 
     // macOS WebKit marks physical arrows as keypad keys. SDL uses location to choose
