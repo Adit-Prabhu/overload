@@ -272,6 +272,8 @@ function show_infobox() { /* pygbag's own prompt: the page has its own start but
            (arrows then scroll the page instead of moving the Surge). */
         #refocus { position: absolute; inset: 0; z-index: 15; display: grid; place-items: center; background: rgba(7,9,14,.55); cursor: pointer; border: 0; padding: 0; width: 100%; color: var(--text); font: 14px var(--pixel); letter-spacing: .12em; }
         #refocus[hidden] { display: none; }
+        #saved-run[hidden] { display: none; }
+        #saved-run { margin-left: auto; text-decoration: none; }
         #refocus span { padding: 10px 16px; background: rgba(7,9,14,.88); border: 2px solid var(--outline); box-shadow: inset 0 0 0 2px var(--wall-1); }
 
         .under { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 26px; margin: 18px auto 0; font-size: 15px; color: var(--text-dim); }
@@ -367,6 +369,7 @@ function show_infobox() { /* pygbag's own prompt: the page has its own start but
                     <i class="rivet tl"></i><i class="rivet tr"></i><i class="rivet bl"></i><i class="rivet br"></i>
                     <div class="cabinet-bar">
                         <span><i class="led wait" id="led"></i><span class="feed-where">SUBSTATION 07 · </span><span id="feed">POWERING UP</span></span>
+                        <a class="btn" id="saved-run" hidden>Save run again</a>
                         <button class="btn" id="full" type="button">Fullscreen</button>
                     </div>
                     <div id="screen">
@@ -577,6 +580,19 @@ function show_infobox() { /* pygbag's own prompt: the page has its own start but
             if (!document.fullscreenElement && navigator.keyboard.unlock) navigator.keyboard.unlock();
         }
     }
+
+    // ?playtest (docs/playtests/PROTOCOL.md): the game hands over each run that ends as one
+    // file, saved on this machine only. The link stays, to save it again if the browser
+    // held the download back.
+    function overload_save(name, text) {
+        const link = document.getElementById("saved-run");
+        if (link.href) URL.revokeObjectURL(link.href);
+        link.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+        link.download = name;
+        link.hidden = false;
+        link.click();
+    }
+    window.overload_save = overload_save;
 
     function overload_status(text) { document.getElementById("status").textContent = text; }
     window.overload_status = overload_status;
